@@ -234,6 +234,30 @@
     return out;
   }
 
+  /**
+   * The funnel as the page draws it: each stage with its bar length (0 to 1) and the dropped reasons that left
+   * at it, with their names. A bar is on a log scale when the first stage is over 20 times the last non-empty
+   * one (a market scan: 6,000 names down to 60 would leave the later bars invisible), linear otherwise.
+   * `loose` holds dropped reasons no stage claims: every reason in a run saved before stages had them.
+   * Null when the run has no funnel at all (an old run from a list).
+   */
+  function funnelView(scan) {
+    if (!Array.isArray(scan.funnel) || scan.funnel.length === 0) return null;
+    const byReason = new Map((scan.dropped || []).map((d) => [d.reason, d.symbols]));
+    const claimed = new Set();
+    const counts = scan.funnel.map((f) => f.count);
+    const max = Math.max(...counts, 1);
+    const minPositive = Math.min(...counts.filter((c) => c > 0), max);
+    const scale = max / minPositive > 20 ? "log" : "linear";
+    const length = (n) => (n <= 0 ? 0 : scale === "log" ? Math.log(1 + n) / Math.log(1 + max) : n / max);
+    const stages = scan.funnel.map((f) => {
+      const reasons = (f.reasons || []).filter((r) => byReason.has(r)).map((r) => (claimed.add(r), { reason: r, symbols: byReason.get(r) }));
+      return { label: f.label, count: f.count, length: length(f.count), reasons };
+    });
+    const loose = (scan.dropped || []).filter((d) => !claimed.has(d.reason)).map((d) => ({ reason: d.reason, symbols: d.symbols }));
+    return { scale, stages, loose };
+  }
+
   function ruler(candidate, info) {
     const s = candidate.spread;
     const iv = s.short.iv > 0 ? s.short.iv : info.ivIndex;
@@ -374,6 +398,7 @@
     distinctWidths,
     distinctExpirations,
     ruler,
+    funnelView,
     shortDate,
     optionStratUrl,
     tradingViewUrl,

@@ -254,6 +254,20 @@
 
   .empty { max-width: 46ch; padding: 2.5rem 0; }
   .empty h2 { margin: 0 0 0.4rem; font-size: 1.15rem; font-weight: 650; font-stretch: 100%; }
+  /* The funnel: one bar per step, ink not signal (the signal is the score's), the reasons that left beneath it. */
+  .funnel { margin-top: 2.5rem; max-width: 70ch; }
+  .funnel h2 { margin: 0; font-size: 1.05rem; font-weight: 650; font-stretch: 90%; }
+  .funnel > .note { margin: 0.15rem 0 0; }
+  .funnel ol { list-style: none; padding: 0; margin: 0.9rem 0 0; display: grid; gap: 0.75rem; }
+  .stage-label { display: block; font-size: 0.86rem; color: var(--sub); }
+  .stage-label::first-letter { text-transform: uppercase; }
+  .track { display: flex; align-items: center; gap: 0.55rem; }
+  .bar { flex: none; height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--line-strong); }
+  .track b { font-family: var(--narrow); font-stretch: 62%; font-weight: 300; font-size: 1.35rem; line-height: 1.1; }
+  .funnel ul { list-style: none; margin: 0.25rem 0 0 0.3rem; padding: 0 0 0 0.8rem; border-left: 1px solid var(--line); display: grid; gap: 0.1rem; font-size: 0.82rem; }
+  .funnel summary { cursor: pointer; color: var(--sub); }
+  .funnel summary b { font-weight: 600; color: var(--ink); margin-right: 0.35rem; }
+  .funnel .names { color: var(--muted); overflow-wrap: anywhere; padding: 0.1rem 0 0.35rem 1rem; }
   details.dropped { margin-top: 2.5rem; max-width: 70ch; }
   details.dropped summary { cursor: pointer; font-weight: 650; font-stretch: 90%; }
   details.dropped ul { list-style: none; padding: 0; margin: 0.8rem 0 0; display: grid; gap: 0.7rem; }
@@ -433,6 +447,11 @@
     <p class="note" style="font-size:.92rem">Lower the return or chance-of-profit minimum, allow more widths, or clear the filters to see the whole scan.</p>
     <button type="button" id="empty-reset">Clear filters</button>
   </div>
+  <section class="funnel" id="funnel" aria-labelledby="funnel-title" hidden>
+    <h2 id="funnel-title"></h2>
+    <p class="note" id="funnel-note"></p>
+    <ol id="funnel-list"></ol>
+  </section>
   <details class="dropped" id="dropped"><summary id="dropped-summary"></summary><ul id="dropped-list"></ul></details>
 </main>
 </div>

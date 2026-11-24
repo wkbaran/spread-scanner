@@ -282,8 +282,9 @@ test('with the funnel on, a scan starts from every name, cuts by liquidity and b
   assert.deepEqual(result.funnel, [
     { label: 'optionable stocks and funds', count: 5 },
     { label: 'liquidity rating 4 or better', count: 4 },
-    { label: 'pass the earnings rule', count: 3 },
+    { label: 'pass the earnings rule and data checks', count: 3, reasons: ['earnings: reports too soon'] },
     { label: 'richest IV, up to 2', count: 2 },
+    { label: 'quoted, with an expiration in the DTE window', count: 2 },
     { label: 'have a spread that passes', count: 2 },
   ]);
   assert.equal(result.universe, 4, 'the names examined, after the liquidity step');
@@ -293,12 +294,37 @@ test('with the funnel on, a scan starts from every name, cuts by liquidity and b
   assert.ok(summarize(rankScan(result, cfg.ranking.weights), 5).includes('funnel: 5 optionable stocks and funds > 4 liquidity rating 4 or better'));
 });
 
-test('an explicit list is never thinned, and carries no funnel', async () => {
+test('an explicit list is never thinned, and its funnel has no liquidity cut or cap', async () => {
   const book: Record<string, Fake> = { A: { reportDate: '2026-12-20', rating: 1 }, B: { reportDate: '2026-12-20', rating: 1 }, C: { reportDate: '2026-12-20', rating: 1 } };
   const { tt, fmp } = build(book);
   const result = await scan(Object.keys(book), config({ universe: { minLiquidityRating: 4, maxNames: 1 } }), { tt, fmp, cache: new MemoryCache(), now });
   assert.deepEqual(Object.keys(result.symbols).sort(), ['A', 'B', 'C']);
-  assert.equal(result.funnel, undefined);
+  assert.deepEqual(result.funnel?.map((f) => [f.label, f.count]), [
+    ['symbols given', 3],
+    ['pass the earnings rule and data checks', 3],
+    ['quoted, with an expiration in the DTE window', 3],
+    ['have a spread that passes', 3],
+  ]);
+});
+
+test('every drop reason belongs to exactly one funnel stage, the one where its names left', async () => {
+  const book: Record<string, Fake> = {
+    RICH: { reportDate: '2026-12-20', percentile: 0.9 },
+    SOON: { reportDate: '2026-11-02', percentile: 0.95 },
+    WILD: { reportDate: '2026-12-20', percentile: 0.5, iv: 4 },
+  };
+  const { tt, fmp } = build(book);
+  const result = await scan(Object.keys(book), config(), { tt, fmp, cache: new MemoryCache(), now });
+  const claimed = (result.funnel ?? []).flatMap((f) => f.reasons ?? []);
+  assert.deepEqual([...claimed].sort(), result.dropped.map((d) => d.reason).sort(), 'no reason unclaimed, none claimed twice');
+  const checks = result.funnel?.find((f) => f.label === 'pass the earnings rule and data checks');
+  assert.deepEqual(checks?.reasons?.slice().sort(), ['earnings: reports too soon', 'implausible IV index']);
+  // Each stage's count is the one before it less the names its reasons dropped.
+  const f = result.funnel ?? [];
+  for (let i = 1; i < f.length; i++) {
+    const gone = (f[i]!.reasons ?? []).reduce((n, r) => n + dropped(result, r).length, 0);
+    assert.equal(f[i]!.count, f[i - 1]!.count - gone, f[i]!.label);
+  }
 });
 
 test('the greeks of both legs travel from the quotes into the saved candidates', async () => {

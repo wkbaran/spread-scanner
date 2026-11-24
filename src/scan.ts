@@ -69,21 +69,31 @@ export async function scan(symbols: string[], cfg: ScannerConfig, deps: ScanDeps
   const today = easternDate(now);
   const log = deps.log ?? ((): void => undefined);
   const dropped = new Map<string, string[]>();
+  let reasonsSinceStage = new Set<string>();
   const drop = (reason: string, symbol: string): void => {
     dropped.set(reason, [...(dropped.get(reason) ?? []), symbol]);
+    reasonsSinceStage.add(reason);
+  };
+  // Each stage claims the drop reasons since the one before, so the page can show what left where.
+  const funnel: FunnelStage[] = [];
+  const stage = (label: string, count: number): void => {
+    const reasons = [...reasonsSinceStage].sort((a, b) => (dropped.get(b)?.length ?? 0) - (dropped.get(a)?.length ?? 0) || a.localeCompare(b));
+    funnel.push({ label, count, ...(reasons.length > 0 ? { reasons } : {}) });
+    reasonsSinceStage = new Set();
   };
 
   let universe = [...new Set(symbols.map((s) => s.trim().toUpperCase()).filter((s) => s !== ''))];
   log(`${universe.length} symbols`);
-  const funnel: FunnelStage[] = [];
 
   const metrics = await tt.metrics(universe);
   if (deps.funnel === true) {
     // Counted, not listed: thousands of names would bury the ones whose drop is worth reading.
-    funnel.push({ label: 'optionable stocks and funds', count: universe.length });
+    stage('optionable stocks and funds', universe.length);
     universe = universe.filter((s) => (metrics.get(s)?.liquidityRating ?? 0) >= cfg.universe.minLiquidityRating);
-    funnel.push({ label: `liquidity rating ${cfg.universe.minLiquidityRating} or better`, count: universe.length });
+    stage(`liquidity rating ${cfg.universe.minLiquidityRating} or better`, universe.length);
     log(`${universe.length} of ${funnel[0]?.count ?? 0} have a liquidity rating of ${cfg.universe.minLiquidityRating} or better`);
+  } else {
+    stage('symbols given', universe.length);
   }
   let alive = universe.filter((s) => metrics.has(s) || (drop('no metrics from tastytrade', s), false));
 
@@ -143,15 +153,15 @@ export async function scan(symbols: string[], cfg: ScannerConfig, deps: ScanDeps
   });
   log(`${alive.length} pass the earnings and metrics filters`);
 
+  stage('pass the earnings rule and data checks', alive.length);
   if (deps.funnel === true) {
-    funnel.push({ label: 'pass the earnings rule', count: alive.length });
     if (alive.length > cfg.universe.maxNames) {
       const scores = preScores(alive.map((s) => info.get(s) as SymbolInfo), cfg.ranking.weights);
       const order = new Map(alive.map((s, i) => [s, scores[i] as number] as const));
       alive = [...alive].sort((a, b) => (order.get(b) as number) - (order.get(a) as number) || a.localeCompare(b)).slice(0, cfg.universe.maxNames);
       log(`kept the ${alive.length} with the richest IV for the chains`);
     }
-    funnel.push({ label: `richest IV, up to ${cfg.universe.maxNames}`, count: alive.length });
+    stage(`richest IV, up to ${cfg.universe.maxNames}`, alive.length);
   }
 
   const spots = await tt.equityQuotes(alive);
@@ -211,6 +221,7 @@ export async function scan(symbols: string[], cfg: ScannerConfig, deps: ScanDeps
 
   for (const symbol of alive) if (!plans.some((p) => p.symbol === symbol)) drop('no expiration in the DTE window', symbol);
   alive = alive.filter((symbol) => plans.some((p) => p.symbol === symbol));
+  stage('quoted, with an expiration in the DTE window', alive.length);
 
   const occs = plans.flatMap((p) => [...p.contracts.values()]).filter((o) => !probed.has(o));
   log(`${alive.length} names, ${occs.length + probed.size} contracts to quote`);
@@ -259,7 +270,7 @@ export async function scan(symbols: string[], cfg: ScannerConfig, deps: ScanDeps
   attachOutcomes(candidates, kept, cfg.outcome, cfg.strikeSelection.rate, today);
 
   const droppedList: Dropped[] = [...dropped].map(([reason, list]) => ({ reason, symbols: list.sort() })).sort((a, b) => b.symbols.length - a.symbols.length);
-  if (deps.funnel === true) funnel.push({ label: 'have a spread that passes', count: Object.keys(kept).length });
+  stage('have a spread that passes', Object.keys(kept).length);
   return {
     schema: 'spread-scanner/scan@1',
     generatedAt: now.toISOString(),
@@ -267,7 +278,7 @@ export async function scan(symbols: string[], cfg: ScannerConfig, deps: ScanDeps
     config: cfg,
     universe: universe.length,
     ...(deps.rateSource === undefined ? {} : { rate: { value: cfg.strikeSelection.rate, source: deps.rateSource } }),
-    ...(deps.funnel === true ? { funnel } : {}),
+    funnel,
     dropped: droppedList,
     symbols: kept,
     candidates,

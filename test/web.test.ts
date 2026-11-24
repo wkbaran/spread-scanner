@@ -166,6 +166,38 @@ test('ruler: the stock at the middle, puts to the left and calls to the right, o
   close(put.distance, 10 / (100 * 0.3 * Math.sqrt(52 / 365)), 1e-9);
 });
 
+test('the funnel: each stage with the reasons that left at it, a log scale only when the counts span a lot, and old runs still readable', () => {
+  const dropped = [
+    { reason: 'earnings: reports too soon', symbols: ['NVDA', 'WMT'] },
+    { reason: 'implausible IV index', symbols: ['XYZ'] },
+    { reason: 'no spread: short leg bid-ask too wide', symbols: ['ADBE'] },
+  ];
+  const market = plain(M.funnelView({
+    dropped,
+    funnel: [
+      { label: 'optionable stocks and funds', count: 6000 },
+      { label: 'liquidity rating 4 or better', count: 550 },
+      { label: 'pass the earnings rule and data checks', count: 547, reasons: ['earnings: reports too soon', 'implausible IV index'] },
+      { label: 'have a spread that passes', count: 60, reasons: ['no spread: short leg bid-ask too wide'] },
+    ],
+  }));
+  assert.equal(market.scale, 'log');
+  assert.deepEqual(market.stages[2].reasons, [dropped[0], dropped[1]]);
+  assert.deepEqual(market.stages[1].reasons, [], 'a counted-only step lists nothing');
+  assert.deepEqual(market.loose, []);
+  assert.equal(market.stages[0].length, 1);
+  assert.ok(market.stages[3].length > 0.4, 'the last stage is still a visible bar on a log scale');
+  assert.ok(market.stages.every((s: { length: number }, i: number, a: Array<{ length: number }>) => i === 0 || s.length <= a[i - 1]!.length));
+
+  const list = plain(M.funnelView({ dropped: [], funnel: [{ label: 'symbols given', count: 4 }, { label: 'have a spread that passes', count: 3 }] }));
+  assert.equal(list.scale, 'linear');
+  assert.equal(list.stages[1].length, 0.75);
+
+  const old = plain(M.funnelView({ dropped, funnel: [{ label: 'optionable stocks and funds', count: 6000 }, { label: 'have a spread that passes', count: 60 }] }));
+  assert.equal(old.loose.length, 3, 'a run saved before stages had reasons keeps its drop list');
+  assert.equal(M.funnelView({ dropped }), null, 'an old run from a list has no funnel to draw');
+});
+
 test('dates, widths and expirations as the page lists them', () => {
   const s = scan();
   assert.equal(M.shortDate('2026-11-30'), 'Nov 30');

@@ -183,10 +183,12 @@ export interface Outcome {
   edge: number;
 }
 
-/** One step of the funnel, for a scan that started from every optionable name. */
+/** One step of the funnel: how many names are left after it, and the `dropped` reasons that left at it. */
 export interface FunnelStage {
   label: string;
   count: number;
+  /** Keys into `dropped`, most names first. Absent when the step only counts (the liquidity cut, the cap). */
+  reasons?: string[];
 }
 
 export interface ScanResult {
@@ -200,7 +202,10 @@ export interface ScanResult {
   universe: number;
   /** The risk-free rate used to place the strike band, and where it came from. */
   rate?: { value: number; source: string };
-  /** Present when the scan discovered its own names. Counts only: thousands of names are not listed. */
+  /**
+   * Names left after each step, first to last. A scan from the whole market adds the liquidity cut and the cap,
+   * which are counted only: thousands of names are not listed. Absent in runs saved before 2026-11-24 from a list.
+   */
   funnel?: FunnelStage[];
   dropped: Dropped[];
   symbols: Record<string, SymbolInfo>;

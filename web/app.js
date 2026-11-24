@@ -548,11 +548,29 @@
     render();
   }
 
+  /** The funnel, each step with what left at it; reasons no step claims (older runs) go in the plain list below. */
   function renderDropped() {
-    const total = scan.dropped.reduce((a, d) => a + d.symbols.length, 0);
+    const view = M.funnelView(scan);
+    const n = (x) => x.toLocaleString("en-US");
+    if (view !== null) {
+      const first = view.stages[0];
+      const last = view.stages[view.stages.length - 1];
+      $("funnel").hidden = false;
+      $("funnel-title").textContent = `${n(first.count)} names in, ${n(last.count)} with a spread`;
+      $("funnel-note").textContent = `${view.scale === "log" ? "Bars on a log scale. " : ""}Open a reason to see its names.`;
+      $("funnel-list").replaceChildren(...view.stages.map((s) => el("li", {},
+        el("span", { class: "stage-label", text: s.label }),
+        el("div", { class: "track" },
+          el("span", { class: "bar", style: `width: calc((100% - 4.5rem) * ${s.length.toFixed(4)})`, title: `${n(s.count)} of ${n(first.count)} (${first.count ? Math.round((100 * s.count) / first.count) : 0}%)`, "aria-hidden": "true" }),
+          el("b", { text: n(s.count) })),
+        s.reasons.length === 0 ? null : el("ul", { "aria-label": `Left at this step` }, ...s.reasons.map((r) => el("li", {},
+          el("details", {}, el("summary", {}, el("b", { text: `\u2212${n(r.symbols.length)}` }), r.reason), el("div", { class: "names", text: r.symbols.join(", ") }))))))));
+    }
+    const rest = view === null ? scan.dropped : view.loose;
+    const total = rest.reduce((a, d) => a + d.symbols.length, 0);
     $("dropped").hidden = total === 0;
-    $("dropped-summary").textContent = `${total} of ${scan.universe} symbols were left out, and why`;
-    $("dropped-list").replaceChildren(...scan.dropped.map((d) => el("li", {}, el("b", { text: String(d.symbols.length) }), el("span", { text: d.reason }), el("span", { class: "names", text: d.symbols.join(", ") }))));
+    $("dropped-summary").textContent = view === null ? `${total} of ${scan.universe} symbols were left out, and why` : `${total} more left out, at steps this run did not record`;
+    $("dropped-list").replaceChildren(...rest.map((d) => el("li", {}, el("b", { text: String(d.symbols.length) }), el("span", { text: d.reason }), el("span", { class: "names", text: d.symbols.join(", ") }))));
   }
 
   // ---- paper trades (tickets) ---------------------------------------------------------------
