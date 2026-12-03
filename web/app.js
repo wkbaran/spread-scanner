@@ -115,6 +115,15 @@
     ["f-act", "minLegActivity"],
   ];
   const allWidths = M.distinctWidths(scan.candidates);
+  // The IV percentile ceiling is a slider; its top end (100) is "no ceiling", stored as null.
+  const IVP_CEILING_FLOOR = 50;
+  function showIvpCeiling() {
+    const v = state.filters.maxIvPercentile;
+    const input = $("f-ivpmax");
+    input.min = String(v === null ? IVP_CEILING_FLOOR : Math.min(IVP_CEILING_FLOOR, Math.floor(v)));
+    input.value = v === null ? "100" : String(v);
+    $("f-ivpmax-out").textContent = v === null ? "any" : String(v);
+  }
 
   function buildFilters() {
     $("f-widths").replaceChildren(
@@ -143,6 +152,12 @@
         update();
       });
     }
+    $("f-ivpmax").addEventListener("input", () => {
+      const v = Number($("f-ivpmax").value);
+      state.filters.maxIvPercentile = v >= 100 ? null : v;
+      showIvpCeiling();
+      update();
+    });
     $("w-five").addEventListener("click", () => { state.filters.widths = allWidths.filter((w) => w === 5); syncFilters(); update(); });
     $("w-all").addEventListener("click", () => { state.filters.widths = null; syncFilters(); update(); });
     const reset = () => {
@@ -182,6 +197,7 @@
     if ($("f-exp").value !== f.expiration) f.expiration = "all";
     for (const input of $("f-widths").querySelectorAll("input")) input.checked = f.widths === null || f.widths.includes(Number(input.value));
     for (const [id, key] of numberFields) $(id).value = f[key] === null ? "" : String(f[key]);
+    showIvpCeiling();
   }
 
   // ---- the weights -----------------------------------------------------------------------

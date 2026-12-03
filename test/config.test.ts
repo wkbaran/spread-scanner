@@ -59,6 +59,8 @@ test('the report\'s starting filters are checked: known names, numbers, nothing 
   assert.throws(() => validateConfig(withFilters({ minIvPercentil: 30 })), /display\.filters\.minIvPercentil/);
   assert.throws(() => validateConfig(withFilters({ minPop: '70' })), /minPop must be a number/);
   assert.throws(() => validateConfig(withFilters({ minReturn: -5 })), /minReturn must be a number/);
+  assert.doesNotThrow(() => validateConfig(withFilters({ maxIvPercentile: 95, minLegActivity: 25 })), 'every filter the page has can start from the config');
+  assert.throws(() => validateConfig(withFilters({ maxIvPercentile: 150 })), /maxIvPercentile is a percentile/);
 });
 
 test('spread-book\'s URL, when set, must be a full http(s) or file URL', () => {

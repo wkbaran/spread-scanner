@@ -54,7 +54,7 @@ Each candidate then gets credit (mid and natural), max risk, return on risk, cha
 | `universe` | `minLiquidityRating` (1–5), `maxNames` |
 | `outcome` | `takeProfit` (× credit), `stopLoss` (× max loss), `exitDte`, `fillShare`, `ivDecay`, `volEdge` (0 = trust IV), `paths` (≥ 100), `intraday` |
 | `ranking.weights` | Component weights; the report's sliders start here |
-| `display.filters` | Starting "Keep only" values: `minReturn`, `minPop`, `maxSlippage`, `maxLegSpread`, `minIvPercentile`, `minIvOverHv`, `minLegActivity`. Page-only |
+| `display.filters` | Starting "Keep only" values: `minReturn`, `minPop`, `maxSlippage`, `maxLegSpread`, `minIvPercentile`, `maxIvPercentile`, `minIvOverHv`, `minLegActivity`. Page-only |
 | `display.spreadBookUrl` | Enables "Try in spread-book" |
 | `display.tickets` | Enables "Paper trade" (needs `EnableTickets`, [docker/README.md](docker/README.md#paper-trades-optional)) |
 | `display.timeZone` | Scan timestamp zone, default `America/Denver` |

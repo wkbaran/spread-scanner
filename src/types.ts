@@ -213,8 +213,8 @@ export interface ScanResult {
 }
 
 /** The report's numeric "Keep only" fields: minimums and maximums on a row's figures. */
-export type DisplayFilter = 'minReturn' | 'minPop' | 'maxSlippage' | 'maxLegSpread' | 'minIvPercentile' | 'minIvOverHv';
-export const DISPLAY_FILTERS: readonly DisplayFilter[] = ['minReturn', 'minPop', 'maxSlippage', 'maxLegSpread', 'minIvPercentile', 'minIvOverHv'];
+export type DisplayFilter = 'minReturn' | 'minPop' | 'maxSlippage' | 'maxLegSpread' | 'minIvPercentile' | 'maxIvPercentile' | 'minIvOverHv' | 'minLegActivity';
+export const DISPLAY_FILTERS: readonly DisplayFilter[] = ['minReturn', 'minPop', 'maxSlippage', 'maxLegSpread', 'minIvPercentile', 'maxIvPercentile', 'minIvOverHv', 'minLegActivity'];
 
 /** How much each component counts toward a candidate's score. Relative: only the ratios matter. */
 export interface RankWeights {

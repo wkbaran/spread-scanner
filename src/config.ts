@@ -46,6 +46,7 @@ export function validateConfig(c: ScannerConfig): ScannerConfig {
   for (const [key, value] of Object.entries(c.display.filters ?? {})) {
     if (!(DISPLAY_FILTERS as readonly string[]).includes(key)) fail(`display.filters.${key} is not a filter the report has (${DISPLAY_FILTERS.join(', ')})`);
     if (!(typeof value === 'number' && Number.isFinite(value) && value >= 0)) fail(`display.filters.${key} must be a number, 0 or more`);
+    if (key.endsWith('IvPercentile') && !(value <= 100)) fail(`display.filters.${key} is a percentile, 0 to 100`);
   }
   const book = c.display.spreadBookUrl;
   if (book !== undefined) {

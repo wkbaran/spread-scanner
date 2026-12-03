@@ -94,6 +94,7 @@
     maxSlippage: null,
     maxLegSpread: null,
     minIvPercentile: null,
+    maxIvPercentile: null, // the slider: null (its top end) sets no ceiling
     minIvOverHv: null,
     minLegActivity: null,
     search: "",
@@ -103,7 +104,7 @@
   const present = (v) => v !== null && v !== undefined && v !== "" && !Number.isNaN(v);
 
   /** The candidates that pass every filter that is set. A missing figure fails a filter that asks for it. */
-  const FILTER_KEYS = ["minReturn", "minPop", "maxSlippage", "maxLegSpread", "minIvPercentile", "minIvOverHv", "minLegActivity"];
+  const FILTER_KEYS = ["minReturn", "minPop", "maxSlippage", "maxLegSpread", "minIvPercentile", "maxIvPercentile", "minIvOverHv", "minLegActivity"];
 
   /**
    * The filters the page opens with, and returns to on a reset: nothing hidden, except the numeric limits the
@@ -134,6 +135,7 @@
       if (present(f.maxSlippage) && !(s.slippagePct <= f.maxSlippage)) return false;
       if (present(f.maxLegSpread) && !(worstLegSpread(c) <= f.maxLegSpread)) return false;
       if (present(f.minIvPercentile) && !(c.components.ivPercentile !== null && c.components.ivPercentile * 100 >= f.minIvPercentile)) return false;
+      if (present(f.maxIvPercentile) && !(c.components.ivPercentile !== null && c.components.ivPercentile * 100 <= f.maxIvPercentile)) return false;
       if (present(f.minIvOverHv) && !(c.components.ivOverHv !== null && c.components.ivOverHv >= f.minIvOverHv)) return false;
       if (present(f.minLegActivity) && !(leastLegActivity(c) >= f.minLegActivity)) return false;
       return true;

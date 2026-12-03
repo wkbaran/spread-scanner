@@ -101,6 +101,10 @@ test('filters: side, width, expiration, kind, search, and the numeric limits; a 
   assert.equal(count({ minPop: 0 }), 4);
   assert.equal(count({ maxSlippage: 0 }), 0);
   assert.equal(count({ minIvPercentile: 50 }), 4, 'components carry 0.5 in the fixtures');
+  assert.equal(count({ maxIvPercentile: 50 }), 4, 'the ceiling keeps a percentile equal to it');
+  assert.equal(count({ maxIvPercentile: 49 }), 0);
+  const noPercentile = s.candidates.map((c) => ({ ...c, components: { ...c.components, ivPercentile: null } }));
+  assert.equal((M.filterCandidates(noPercentile, s.symbols, { ...f(), maxIvPercentile: 95 }) as unknown[]).length, 0, 'a name with no percentile fails a ceiling too');
   const missing = s.candidates.map((c) => ({ ...c, components: { ...c.components, ivOverHv: null } }));
   assert.equal((M.filterCandidates(missing, s.symbols, { ...f(), minIvOverHv: 1 }) as unknown[]).length, 0);
   assert.equal((M.filterCandidates(missing, s.symbols, f()) as unknown[]).length, 4);
@@ -426,6 +430,8 @@ test('the filters the page opens with: nothing hidden unless the scan\'s config 
   assert.equal(f.minPop, null, 'a value that is not a number is ignored');
   assert.equal(f.bogus, undefined, 'so is a name the page has no filter for');
   assert.equal(f.perUnderlying, 3);
+  assert.equal(M.defaultFilters({ display: { filters: { maxIvPercentile: 95 } } }).maxIvPercentile, 95, 'the IV percentile ceiling starts from the config like the rest');
+  assert.equal(f.maxIvPercentile, null, 'and is off when the config does not set it');
   // and they do hide rows the way a typed limit does
   const s = scan();
   const strict = M.defaultFilters({ display: { filters: { minIvPercentile: 99 } } });
