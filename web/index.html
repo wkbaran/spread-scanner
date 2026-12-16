@@ -146,6 +146,11 @@
   .summary { margin: 0 0 1rem; max-width: 62ch; color: var(--sub); }
   .summary strong { color: var(--ink); font-weight: 650; }
   .key { margin: -0.5rem 0 1rem; max-width: 70ch; }
+  /* The scan line is the summary of the key below it; the arrow sits at the end of the line, not the start. */
+  .intro > summary { list-style: none; cursor: pointer; }
+  .intro > summary::-webkit-details-marker { display: none; }
+  .intro > summary::after { content: "\25B8"; margin-left: 0.4em; color: var(--muted); }
+  .intro[open] > summary::after { content: "\25BE"; }
   /* Every column is always there; a table wider than its room scrolls sideways. The symbol and the score
      stay pinned either side, so a row is still readable and still shows what it scores. On a wide window the
      wrapper is also the vertical scroller (see the media query below), so the header can stay put. */
@@ -188,6 +193,9 @@
   .tag { font-size: 0.72rem; font-weight: 500; font-stretch: 100%; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 3px; padding: 0 0.3rem; }
   .tag.held { color: var(--signal); border-color: var(--signal); }
   .held-missing { max-width: 70ch; margin: 0 0 1rem; }
+  .held-missing > summary { cursor: pointer; width: fit-content; }
+  .held-missing > summary strong { color: var(--ink); font-weight: 650; }
+  .held-missing > p { margin: 0.35rem 0 0; }
   .two { display: flex; flex-direction: column; line-height: 1.25; }
   .two small { color: var(--muted); font-size: 0.76rem; }
   .left .two { align-items: flex-start; }
@@ -437,9 +445,11 @@
 </aside>
 
 <main>
-  <p id="summary" class="summary" aria-live="polite"></p>
-  <p class="note key">In each row the line is the stock, the shaded band is one expected move either side of it, and the bar runs from the short strike to the long strike. A dashed tick marks the break-even, and an arrow means a strike is past the edge (1.5 expected moves).</p>
-  <p id="held-missing" class="note held-missing" hidden></p>
+  <details class="intro">
+    <summary class="summary"><span id="summary" aria-live="polite"></span></summary>
+    <p class="note key">In each row the line is the stock, the shaded band is one expected move either side of it, and the bar runs from the short strike to the long strike. A dashed tick marks the break-even, and an arrow means a strike is past the edge (1.5 expected moves).</p>
+  </details>
+  <details id="held-missing" class="note held-missing" hidden></details>
   <div class="table-wrap" id="table-wrap">
     <table id="spreads">
       <thead><tr id="head"></tr></thead>

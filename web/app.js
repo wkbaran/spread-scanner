@@ -552,10 +552,12 @@
   function renderHeldNotFound(list) {
     const missing = M.heldNotFound(scan, list);
     $("held-missing").hidden = missing.length === 0;
+    // A <details> kept across renders, so it stays open (or shut) while the filters change.
     $("held-missing").replaceChildren(
-      el("strong", { text: missing.length === 1 ? "Held, not in this scan: " : `${missing.length} held spreads not in this scan: ` }),
-      missing.map((h) => `${h.name}${h.returnPct === null ? "" : ` (${h.returnPct > 0 ? "+" : ""}${Math.round(h.returnPct)}%)`}`).join("; "),
-      `. The scan did not find ${missing.length === 1 ? "it" : "them"} among its candidates: a short leg may have left the delta band, a leg may be too wide or thin, or the expiration may be outside the window.`,
+      el("summary", {}, el("strong", { text: missing.length === 1 ? "1 held spread not in this scan" : `${missing.length} held spreads not in this scan` })),
+      el("p", {},
+        missing.map((h) => `${h.name}${h.returnPct === null ? "" : ` (${h.returnPct > 0 ? "+" : ""}${Math.round(h.returnPct)}%)`}`).join("; "),
+        `. The scan did not find ${missing.length === 1 ? "it" : "them"} among its candidates: a short leg may have left the delta band, a leg may be too wide or thin, or the expiration may be outside the window.`),
     );
   }
 
